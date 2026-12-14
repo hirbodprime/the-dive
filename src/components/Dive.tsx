@@ -1,6 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { live, useStore } from '@/lib/store';
 import { mixTape, click } from '@/lib/audio';
 import { HUD } from './HUD';
@@ -40,6 +40,7 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') impo
 
 export default function Dive() {
   const set = useStore((s) => s.set);
+  const [portraitOk, setPortraitOk] = useState(false);
   const keys = useRef<string[]>([]);
 
   // Tape counter + audio mix.
@@ -101,6 +102,14 @@ export default function Dive() {
       <Credits />
       <DebugPanel />
       <ColdOpen />
+      {!portraitOk && (
+        <div className="rotate-hint" role="dialog" aria-label="Rotate your phone">
+          <div className="rh-phone" aria-hidden>▯</div>
+          <h2>ROTATE YOUR PHONE</h2>
+          <p>This tape plays in widescreen.</p>
+          <button className="btn" onClick={() => setPortraitOk(true)}>Continue anyway</button>
+        </div>
+      )}
     </>
   );
 }

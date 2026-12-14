@@ -328,3 +328,29 @@ input:focus, textarea:focus { border-color: var(--cyan); outline: none; }
 @keyframes hs-blink { 50% { opacity: 0; } }
 @keyframes hs-glitch { 0% { transform: translate(2px, 0); text-shadow: -2px 0 var(--pink), 2px 0 var(--cyan); } 100% { transform: translate(-1px, 0); text-shadow: 2px 0 var(--pink), -2px 0 var(--cyan); } }
 @media (max-width: 640px) { .hs-cmd { font-size: 17px; } .hs-meta { display: none; } .hs-tag { grid-row: auto; } }
+
+/* phones get the desktop layout (viewport width 1200 on the home page); upright, that's unreadable, so ask for landscape */
+.rotate-hint { display: none; }
+@media (orientation: portrait) and (pointer: coarse) and (min-width: 1000px) {
+  .rotate-hint { display: flex; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #05030b; text-align: center; padding: 60px; }
+  .rotate-hint h2 { font: 700 96px var(--display); letter-spacing: 0.08em; margin: 0; color: #fff; text-shadow: 4px 0 var(--pink), -4px 0 var(--cyan); }
+  .rotate-hint p { font: 48px var(--vt); color: var(--yellow); margin: 0; }
+  .rotate-hint .btn { font-size: 40px; padding: 22px 44px; margin-top: 40px; }
+  .rh-phone { font-size: 260px; line-height: 1; color: var(--cyan); animation: rh-turn 2.4s ease-in-out infinite; }
+}
+@keyframes rh-turn { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+
+/* short + wide: laptops with small windows, and phones on their side (they get the desktop layout at ~500px tall) */
+@media (max-height: 620px) and (min-width: 900px) {
+  .hero { top: 45%; transform: translateY(-50%); }
+  .hero-name { font-size: clamp(40px, 5.4vw, 64px); }
+  .hero-role { margin-top: 10px; } .hero-loc { margin-bottom: 12px; }
+  .hero-src { display: none; }
+  .dive-header { top: 62px; } .dive-header h2 { font-size: 40px; } .dh-hint { font-size: 13.5px; padding: 6px 10px; margin-top: 8px; }
+  .legend { display: none; }
+  .dive-tools { overflow-y: auto; scrollbar-width: none; }
+  .d2 .dh-hint { display: none; }
+  .wall-ui { inset: 150px 30px 110px; } .wall-ui .card { zoom: 0.62; }
+  .footage { max-height: calc(100dvh - 250px); min-height: 0; bottom: 120px; }
+  .contact { top: 96px; max-height: calc(100dvh - 236px); } .contact textarea { height: 56px; min-height: 0; }
+}

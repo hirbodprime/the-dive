@@ -1,4 +1,8 @@
+import type { Viewport } from 'next';
 import Dive from '@/components/Dive';
+
+// Phones get the laptop layout scaled down ("desktop site"): the dive is built for a wide screen. The CV keeps device-width.
+export const viewport: Viewport = { themeColor: '#07040f', width: 1200 };
 import { profile } from '@/content/data';
 
 export default function Page() {
