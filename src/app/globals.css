@@ -100,6 +100,8 @@ main { position: relative; z-index: 2; }
 .thrusters { position: absolute; right: 24px; bottom: 140px; display: none; flex-direction: column; gap: 8px; }
 .thrusters button { width: 54px; height: 54px; font-size: 22px; background: rgba(5, 8, 16, 0.8); border: 1px solid rgba(255, 255, 255, 0.3); color: #fff; touch-action: none; }
 @media (pointer: coarse) { .thrusters { display: flex; } }
+.on-touch, .contact-open, .contact-close { display: none; }
+@media (pointer: coarse) { .on-desk { display: none; } .on-touch { display: inline; } }
 
 /* drawer: the clean, readable transcript of each dive */
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 50; width: min(560px, 100vw); overflow-y: auto; background: #070b14; border-left: 1px solid rgba(255, 255, 255, 0.12); padding: 22px 30px 60px; animation: drawer-in 0.3s ease-out; font-size: 16.5px; line-height: 1.65; color: #e6edf5; box-shadow: -20px 0 60px rgba(0, 0, 0, 0.6); }
@@ -299,7 +301,16 @@ input:focus, textarea:focus { border-color: var(--cyan); outline: none; }
   .toasts { right: 16px; left: 16px; bottom: auto; top: 60px; align-items: stretch; }
   .thrusters { bottom: 200px; right: 16px; }
   .debug { left: 8px; width: calc(100vw - 16px); }
+  /* phones: instructions show once, then get out of the way */
+  .dh-hint { animation: hint-out 0.8s 9s forwards; }
+  .counter-chip { min-width: 0; padding: 6px 10px 8px; font-size: 11px; } .counter-chip b { font-size: 13px; }
+  .d0 .dive-tools .counter-chip { display: none; }
+  .contact-open { display: flex; justify-content: center; position: absolute; left: 16px; right: 16px; bottom: 178px; }
+  .contact:not(.open) { display: none; }
+  .contact.open { position: fixed; z-index: 45; width: auto; max-height: none; top: 52px; bottom: 60px; left: 0; right: 0; padding: 16px 16px 24px; overflow-y: auto; }
+  .contact-close { display: block; }
 }
+@keyframes hint-out { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) {
   .fx-grain, .tracking-bars { animation: none; }
   .hero-name span { animation: none !important; opacity: 1 !important; }

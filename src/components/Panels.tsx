@@ -20,7 +20,7 @@ function DiveHeader() {
       <span className="dh-no">TAPE 0{t.n}</span>
       <h2>{t.title}</h2>
       <span className="dh-sub">{t.sub}</span>
-      <p className="dh-hint">{t.hint}</p>
+      <p className="dh-hint"><span className="on-desk">{t.hint}</span><span className="on-touch">{t.touch}</span></p>
     </header>
   );
 }
@@ -534,13 +534,15 @@ function RepoCard() {
 }
 function MoonUI() {
   const set = useStore((s) => s.set);
+  const [open, setOpen] = useState(false); // phones: the form is a sheet you open, so the Moon stays visible
   return (
     <>
       <DiveHeader />
       <RepoCard />
       <div className="dive-tools"><SignalMeter /></div>
-      <div className="card contact">
-        <div className="card-top"><b>SEND A TRANSMISSION</b><span className="dim">→ {profile.email}</span></div>
+      <button className="btn contact-open" onClick={() => setOpen(true)}>✉ Send a transmission</button>
+      <div className={`card contact ${open ? 'open' : ''}`}>
+        <div className="card-top"><b>SEND A TRANSMISSION</b><span className="dim">→ {profile.email}</span><button className="contact-close" onClick={() => setOpen(false)} aria-label="Close">✕</button></div>
         <Transmission />
         <ContactLinks />
         <h4>Leave a star in the galaxy</h4>

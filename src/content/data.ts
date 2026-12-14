@@ -76,9 +76,9 @@ export const projects: Project[] = [
 ];
 
 export const tapes = [
-  { n: 1, id: 'night-city', title: 'NIGHT CITY', sub: 'about', hint: 'Drag to look around. Four neon signs in the skyline are dead: find them and switch them on. Hold right-click (or Space) to scan things with your Kiroshi optics.' },
-  { n: 2, id: 'jacking-in', title: 'JACKING IN', sub: 'skills + experience', hint: 'Drag to look · scroll or W/S to fly · touch a glass orb (or click it) to download the skill · my work history hangs from the great tree: click a lantern, or pick a job from the list.' },
-  { n: 3, id: 'blackwall', title: 'THE BLACKWALL', sub: 'certifications', hint: 'Upload daemons with the breach protocol. Each one verifies credentials and cracks the wall.' },
-  { n: 4, id: 'deep-space', title: 'DEEP SPACE', sub: 'projects', hint: 'Every planet is a project. Drag to steer, scroll or W/S to fly, click a planet to land and play its footage.' },
-  { n: 5, id: 'moon', title: 'THE MOON', sub: 'contact', hint: 'Point the antenna at Earth and hold it there to lock the uplink. Hover the glowing arcs on the globe: famous repos and mine. Then send a transmission.' },
+  { n: 1, id: 'night-city', title: 'NIGHT CITY', sub: 'about', hint: 'Drag to look around. Four neon signs in the skyline are dead: find them and switch them on. Hold right-click (or Space) to scan things with your Kiroshi optics.', touch: 'Drag to look around. Four neon signs in the skyline are dead: find them and tap them on. Hold Scan to read things with your Kiroshi optics.' },
+  { n: 2, id: 'jacking-in', title: 'JACKING IN', sub: 'skills + experience', hint: 'Drag to look · scroll or W/S to fly · touch a glass orb (or click it) to download the skill · my work history hangs from the great tree: click a lantern, or pick a job from the list.', touch: 'Drag to look · ▲▼ to fly · fly into a glass orb (or tap it) to download the skill · tap a job below to fly to it on the tree.' },
+  { n: 3, id: 'blackwall', title: 'THE BLACKWALL', sub: 'certifications', hint: 'Upload daemons with the breach protocol. Each one verifies credentials and cracks the wall.', touch: 'Upload daemons with the breach protocol. Each one verifies credentials and cracks the wall.' },
+  { n: 4, id: 'deep-space', title: 'DEEP SPACE', sub: 'projects', hint: 'Every planet is a project. Drag to steer, scroll or W/S to fly, click a planet to land and play its footage.', touch: 'Every planet is a project. Drag to steer, ▲▼ to fly, tap a planet to land and play its footage.' },
+  { n: 5, id: 'moon', title: 'THE MOON', sub: 'contact', hint: 'Point the antenna at Earth and hold it there to lock the uplink. Hover the glowing arcs on the globe: famous repos and mine. Then send a transmission.', touch: 'Drag to swing the antenna onto Earth and hold it there to lock the uplink. Tap the glowing arcs on the globe, then send a transmission.' },
 ] as const;
