@@ -43,40 +43,35 @@ void main(){
   gl_FragColor = vec4(c * (g * (0.45 + pulse) + pulse * 0.05), (g + pulse * 0.1) * fade);
 }`;
 
-// Instanced data towers: dark monoliths with glowing edges and blinking data "windows".
-function Towers({ count = 420 }) {
-  const mesh = useMemo(() => {
-    const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 } },
-      vertexShader: `attribute float aSeed; varying vec2 vUv; varying float vSeed; varying vec3 vW; varying vec3 vScale;
-        void main(){ vUv = uv; vSeed = aSeed; vScale = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-          vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform float uTime; varying vec2 vUv; varying float vSeed; varying vec3 vW; varying vec3 vScale;
-        float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-        void main(){
-          vec2 cells = vec2(vScale.x * 2.5, vScale.y * 2.5);
-          vec2 id = floor(vUv * cells), f = fract(vUv * cells);
-          float on = step(0.72, h(id + vSeed + floor(uTime * (0.5 + vSeed) + h(id) * 8.0)));
-          float win = on * step(0.25, f.x) * step(f.x, 0.75) * step(0.35, f.y) * step(f.y, 0.65);
-          float edge = smoothstep(0.03, 0.0, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)) * min(cells.x, cells.y) / 6.0);
-          vec3 tint = mix(vec3(0.0, 0.9, 1.0), vec3(1.0, 0.17, 0.84), step(0.6, vSeed));
-          float fog = smoothstep(320.0, 60.0, length(vW.xz));
-          vec3 c = vec3(0.01, 0.02, 0.05) + tint * (win * 0.4 + edge * 0.8);
-          gl_FragColor = vec4(mix(vec3(0.004, 0.015, 0.03), c, fog), 1.0);
-        }` });
-    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, count);
-    const r = rng(77), seeds = new Float32Array(count), o = new THREE.Object3D();
-    for (let i = 0; i < count; i++) {
-      let x = 0, z = 0;
-      do { x = (r() - 0.5) * 520; z = (r() - 0.5) * 520; } while (Math.hypot(x, z) < 125 || (Math.abs(x) < 30 && z > 0));
-      const w = 4 + r() * 10, h = 12 + Math.pow(r(), 2) * 110;
-      o.position.set(x, -10 + h / 2, z); o.scale.set(w, h, w); o.rotation.y = Math.round(r() * 4) * Math.PI / 4; o.updateMatrix();
-      m.setMatrixAt(i, o.matrix); seeds[i] = r();
+// The skyline around the tree: real textured buildings ("City Buildings" by tikoavp, Sketchfab, CC-BY), one InstancedMesh per model.
+export const BUILDINGS = '/assets/models/buildings.glb';
+function Towers({ count = 300 }) {
+  const gltf = useLoader(GLTFLoader, BUILDINGS, meshopt);
+  const meshes = useMemo(() => {
+    const kinds: THREE.Mesh[] = [];
+    gltf.scene.traverse((m) => { if ((m as THREE.Mesh).isMesh) kinds.push(m as THREE.Mesh); });
+    const r = rng(77), o = new THREE.Object3D(), placed: [number, number, number][] = [];
+    const slots: THREE.Matrix4[][] = kinds.map(() => []);
+    for (let tries = 0; placed.length < count && tries < count * 40; tries++) {
+      const x = (r() - 0.5) * 520, z = (r() - 0.5) * 520;
+      if (Math.hypot(x, z) < 125 || (Math.abs(x) < 30 && z > 0)) continue;
+      const k = Math.floor(r() * kinds.length), box = kinds[k].geometry.boundingBox ?? (kinds[k].geometry.computeBoundingBox(), kinds[k].geometry.boundingBox!);
+      const s = 3 + Math.pow(r(), 2) * 6, rad = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * s * 0.5;
+      if (placed.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < (pr + rad) * 0.8)) continue; // no buildings inside each other
+      o.position.set(x, FLOOR, z); o.scale.setScalar(s); o.rotation.y = Math.round(r() * 4) * Math.PI / 2; o.updateMatrix();
+      slots[k].push(o.matrix.clone()); placed.push([x, z, rad]);
     }
-    m.geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
-    return m;
-  }, [count]);
-  useFrame(() => { (mesh.material as THREE.ShaderMaterial).uniforms.uTime.value = live.time; });
-  return <primitive object={mesh} />;
+    return kinds.map((src, k) => {
+      const mat = (src.material as THREE.MeshStandardMaterial).clone();
+      mat.color.multiplyScalar(0.3); mat.envMapIntensity = 0.4; // daylight textures, dimmed to night
+      if (mat.emissiveMap) { mat.emissive.set('#ffd9a0'); mat.emissiveIntensity = 2.2; } // lit windows
+      const m = new THREE.InstancedMesh(src.geometry, mat, slots[k].length);
+      slots[k].forEach((mx, i) => m.setMatrixAt(i, mx));
+      m.computeBoundingSphere();
+      return m;
+    });
+  }, [gltf, count]);
+  return <>{meshes.map((m, i) => <primitive key={i} object={m} />)}</>;
 }
 
 function Grid() {

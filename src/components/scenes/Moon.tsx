@@ -6,9 +6,10 @@ import { live, useStore, toast } from '@/lib/store';
 import { blip } from '@/lib/audio';
 import ThreeGlobe from 'three-globe';
 import { arcs, clocks, HOME, type RepoArc } from '@/content/globe';
-import { rng, fontFamily, makeLabel } from './util';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { rng, fontFamily, makeLabel, meshopt } from './util';
 import { setupCam } from './controls';
-import { SKY } from './Space';
+import { SKY, ROCKS } from './Space';
 
 const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
 const T = (f: string) => `/assets/tex/${f}.jpg`;
@@ -214,6 +215,28 @@ function Dish() {
   );
 }
 
+// Real scanned moon rocks (Poly Haven, CC0) strewn over the regolith, half-buried, none where you stand.
+function Rocks({ count = 240 }) {
+  const gltf = useLoader(GLTFLoader, ROCKS, meshopt);
+  const group = useMemo(() => {
+    const kinds: THREE.Mesh[] = [];
+    gltf.scene.traverse((m) => { if ((m as THREE.Mesh).isMesh) kinds.push(m as THREE.Mesh); });
+    const g = new THREE.Group(), r = rng(7), o = new THREE.Object3D(), per = Math.ceil(count / kinds.length);
+    kinds.forEach((k) => {
+      k.geometry.computeBoundingSphere();
+      const unit = 1 / k.geometry.boundingSphere!.radius, m = new THREE.InstancedMesh(k.geometry, k.material, per);
+      for (let i = 0; i < per; i++) {
+        const a = r() * Math.PI * 2, d = 4 + Math.pow(r(), 1.6) * 160, x = Math.sin(a) * d, z = Math.cos(a) * d, size = (0.12 + Math.pow(r(), 4) * 2.4) * (0.4 + d / 120);
+        o.position.set(x, height(x, z) - size * 0.3, z); o.rotation.set((r() - 0.5) * 0.6, r() * 6.3, (r() - 0.5) * 0.6); o.scale.setScalar(size * unit); o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+      }
+      m.computeBoundingSphere(); g.add(m);
+    });
+    return g;
+  }, [gltf, count]);
+  return <primitive object={group} />;
+}
+
 function Flag() {
   const tex = useMemo(() => {
     const c = document.createElement('canvas'); c.width = 256; c.height = 160;
@@ -245,6 +268,7 @@ export function Moon() {
       <Sky />
       <Earth />
       <Ground />
+      <Rocks />
       <Flag />
       <Dish />
     </group>

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { live, useStore, visitorBus, type VisitorStar } from '@/lib/store';
 import { projects } from '@/content/data';
 import { blip } from '@/lib/audio';
-import { rng, makeLabel } from './util';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { rng, makeLabel, meshopt } from './util';
 import { cam, setupCam, flyTo } from './controls';
 
 const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
@@ -97,25 +98,27 @@ function Orbits() {
   return <primitive object={lines} />;
 }
 
-// Asteroid belt between the inner and outer projects.
+// Asteroid belt between the inner and outer projects: real scanned rocks (Poly Haven "Moon Rock" 02/03/06, CC0), instanced.
+export const ROCKS = '/assets/models/rocks.glb';
 function Belt({ count = 1400 }) {
-  const map = useLoader(THREE.TextureLoader, T('2k_moon'));
-  const mesh = useMemo(() => {
-    const geo = new THREE.IcosahedronGeometry(1, 1), pos = geo.attributes.position, r0 = rng(2);
-    for (let i = 0; i < pos.count; i++) { const s = 0.7 + r0() * 0.5; pos.setXYZ(i, pos.getX(i) * s, pos.getY(i) * s * 0.8, pos.getZ(i) * s); }
-    geo.computeVertexNormals();
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map, color: '#8a8580', roughness: 1, flatShading: true }), count);
-    const r = rng(12), o = new THREE.Object3D();
+  const gltf = useLoader(GLTFLoader, ROCKS, meshopt);
+  const group = useMemo(() => {
+    const kinds: THREE.Mesh[] = [];
+    gltf.scene.traverse((m) => { if ((m as THREE.Mesh).isMesh) kinds.push(m as THREE.Mesh); });
+    const g = new THREE.Group(), r = rng(12), o = new THREE.Object3D();
+    const meshes = kinds.map((k) => new THREE.InstancedMesh(k.geometry, k.material, Math.ceil(count / kinds.length)));
+    const unit = kinds.map((k) => { k.geometry.computeBoundingSphere(); return 1 / k.geometry.boundingSphere!.radius; }); // normalise each rock to radius 1
     for (let i = 0; i < count; i++) {
       const a = r() * Math.PI * 2, d = 98 + (r() - 0.5) * 18 + Math.sin(a * 7) * 3;
       o.position.set(Math.cos(a) * d, (r() - 0.5) * 3.5, Math.sin(a) * d);
-      o.rotation.set(r() * 6, r() * 6, r() * 6); o.scale.setScalar(0.08 + Math.pow(r(), 3) * 0.9); o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
+      o.rotation.set(r() * 6, r() * 6, r() * 6); o.scale.setScalar((0.08 + Math.pow(r(), 3) * 0.9) * unit[i % kinds.length]); o.updateMatrix();
+      meshes[i % kinds.length].setMatrixAt(Math.floor(i / kinds.length), o.matrix);
     }
-    return m;
-  }, [count, map]);
-  useFrame((_, dt) => { mesh.rotation.y += dt * 0.004; });
-  return <primitive object={mesh} />;
+    meshes.forEach((m) => { m.count = Math.floor(count / kinds.length) + (meshes.indexOf(m) < count % kinds.length ? 1 : 0); m.computeBoundingSphere(); g.add(m); });
+    return g;
+  }, [count, gltf]);
+  useFrame((_, dt) => { group.rotation.y += dt * 0.004; });
+  return <primitive object={group} />;
 }
 
 // Atmosphere: scattered sunlight at the limb, only on the day side, fading across the terminator.

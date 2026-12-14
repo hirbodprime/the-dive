@@ -5,6 +5,8 @@ export const credits: Credit[] = [
   { what: 'Texture', title: 'Aerial Rocks 02', author: 'Poly Haven', license: 'CC0', url: 'https://polyhaven.com/a/aerial_rocks_02', where: 'Moon surface' },
   { what: '3D models', title: 'Street Rat, Concrete Cat Statue, Fire Hydrant, Street Lamp 01, Security Camera 01, Korean Public Payphone 01, Exterior Aircon Unit, Covered Car, Metal Trash Can', author: 'Poly Haven', license: 'CC0', url: 'https://polyhaven.com/models', where: 'Night City scanner props' },
   { what: '3D model', title: 'Island Tree 01', author: 'Poly Haven', license: 'CC0', url: 'https://polyhaven.com/a/island_tree_01', where: 'The tree of life in the Net' },
+  { what: '3D models', title: 'Moon Rock 02, 03 & 06', author: 'Poly Haven', license: 'CC0', url: 'https://polyhaven.com/models', where: 'The asteroid belt in Deep Space, rocks on the Moon' },
+  { what: '3D models', title: 'City Buildings - BlackThornProd Video', author: 'tikoavp (Sketchfab)', license: 'CC BY 4.0', url: 'https://sketchfab.com/3d-models/24e68bfc7c63479d8dc6b19570073b51', where: 'The skyline around the tree in the Net' },
   { what: 'Textures', title: 'Planet, Sun, Earth & Milky Way maps', author: 'Solar System Scope (INOVE)', license: 'CC BY 4.0', url: 'https://www.solarsystemscope.com/textures/', where: 'Deep Space, the Moon' },
   { what: '3D model', title: 'Michelle (character + rig)', author: 'Adobe Mixamo, via the three.js examples', license: 'Mixamo license (royalty-free use in projects)', url: 'https://www.mixamo.com/', where: 'The netrunner beyond the Blackwall' },
   { what: 'Music', title: 'Digital Lemonade', author: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://incompetech.com/', where: 'Tape 01 · Night City' },

@@ -8,9 +8,9 @@ import { live, vhs, useStore } from '@/lib/store';
 import { VHSEffect, AfterimagePass } from '@/lib/VHSEffect';
 import { City, PANO, PROPS } from './scenes/City';
 import { meshopt } from './scenes/util';
-import { Net, TREE } from './scenes/Net';
+import { Net, TREE, BUILDINGS } from './scenes/Net';
 import { Blackwall, NETRUNNER } from './scenes/Blackwall';
-import { Space, SPACE_TEXTURES } from './scenes/Space';
+import { Space, SPACE_TEXTURES, ROCKS } from './scenes/Space';
 import { Moon, MOON_TEXTURES } from './scenes/Moon';
 import { bindInput, stepCam } from './scenes/controls';
 
@@ -53,9 +53,9 @@ function Rig() {
 // Warm the cache for the next dive while you're still in this one.
 const ASSETS: (() => void)[] = [
   () => { useLoader.preload(THREE.TextureLoader, PANO); PROPS.forEach((p) => useLoader.preload(GLTFLoader, p, meshopt)); },
-  () => useLoader.preload(GLTFLoader, TREE, meshopt),
+  () => [TREE, BUILDINGS].forEach((m) => useLoader.preload(GLTFLoader, m, meshopt)),
   () => useLoader.preload(GLTFLoader, NETRUNNER),
-  () => SPACE_TEXTURES.forEach((t) => useLoader.preload(THREE.TextureLoader, t)),
+  () => { SPACE_TEXTURES.forEach((t) => useLoader.preload(THREE.TextureLoader, t)); useLoader.preload(GLTFLoader, ROCKS, meshopt); },
   () => MOON_TEXTURES.forEach((t) => useLoader.preload(THREE.TextureLoader, t)),
 ];
 
