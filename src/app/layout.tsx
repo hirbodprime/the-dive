@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', images: ['/brand-card.png'] },
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
 };
-export const viewport: Viewport = { themeColor: '#07040f', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#07040f', width: 'device-width' }; // no initialScale: it leaks into the home page and stops phones fitting its 1200px layout
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
