@@ -101,6 +101,7 @@ function Orbits() {
 // Asteroid belt between the inner and outer projects: real scanned rocks (Poly Haven "Moon Rock" 02/03/06, CC0), instanced.
 export const ROCKS = '/assets/models/rocks.glb';
 function Belt({ count = 1400 }) {
+  if (useStore.getState().lowPower) count = 450;
   const gltf = useLoader(GLTFLoader, ROCKS, meshopt);
   const group = useMemo(() => {
     const kinds: THREE.Mesh[] = [];

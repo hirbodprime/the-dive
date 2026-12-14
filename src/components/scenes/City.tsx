@@ -11,7 +11,8 @@ import { rng, NOISE_GLSL, fontFamily, meshopt } from './util';
 import { cam, setupCam } from './controls';
 
 const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
-export const PANO = '/assets/pano/city-6k.jpg';
+// phones get the 3k photo: the 6k one alone is ~100 MB of GPU memory with mipmaps
+export const PANO = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches ? '/assets/pano/city-3k.jpg' : '/assets/pano/city-6k.jpg';
 export const PROPS = [...new Set(scannables.filter((s) => s.model).map((s) => `/assets/models/props/${s.model}.glb`))];
 
 /* The skyline: a real 360° night photo (Shanghai Bund, Poly Haven, CC0), graded to neon and brought to life in the shader:
@@ -81,6 +82,7 @@ function Panorama() {
 }
 
 function Rain({ count = 5000 }) {
+  if (useStore.getState().lowPower) count = 1800;
   const lines = useMemo(() => {
     const r = rng(3), p = new Float32Array(count * 6), s = new Float32Array(count * 2);
     for (let i = 0; i < count; i++) {

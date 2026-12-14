@@ -43,37 +43,6 @@ void main(){
   gl_FragColor = vec4(c * (g * (0.45 + pulse) + pulse * 0.05), (g + pulse * 0.1) * fade);
 }`;
 
-// The skyline around the tree: real textured buildings ("City Buildings" by tikoavp, Sketchfab, CC-BY), one InstancedMesh per model.
-export const BUILDINGS = '/assets/models/buildings.glb';
-function Towers({ count = 300 }) {
-  const gltf = useLoader(GLTFLoader, BUILDINGS, meshopt);
-  const meshes = useMemo(() => {
-    const kinds: THREE.Mesh[] = [];
-    gltf.scene.traverse((m) => { if ((m as THREE.Mesh).isMesh) kinds.push(m as THREE.Mesh); });
-    const r = rng(77), o = new THREE.Object3D(), placed: [number, number, number][] = [];
-    const slots: THREE.Matrix4[][] = kinds.map(() => []);
-    for (let tries = 0; placed.length < count && tries < count * 40; tries++) {
-      const x = (r() - 0.5) * 520, z = (r() - 0.5) * 520;
-      if (Math.hypot(x, z) < 125 || (Math.abs(x) < 30 && z > 0)) continue;
-      const k = Math.floor(r() * kinds.length), box = kinds[k].geometry.boundingBox ?? (kinds[k].geometry.computeBoundingBox(), kinds[k].geometry.boundingBox!);
-      const s = 3 + Math.pow(r(), 2) * 6, rad = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * s * 0.5;
-      if (placed.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < (pr + rad) * 0.8)) continue; // no buildings inside each other
-      o.position.set(x, FLOOR, z); o.scale.setScalar(s); o.rotation.y = Math.round(r() * 4) * Math.PI / 2; o.updateMatrix();
-      slots[k].push(o.matrix.clone()); placed.push([x, z, rad]);
-    }
-    return kinds.map((src, k) => {
-      const mat = (src.material as THREE.MeshStandardMaterial).clone();
-      mat.color.multiplyScalar(0.3); mat.envMapIntensity = 0.4; // daylight textures, dimmed to night
-      if (mat.emissiveMap) { mat.emissive.set('#ffd9a0'); mat.emissiveIntensity = 2.2; } // lit windows
-      const m = new THREE.InstancedMesh(src.geometry, mat, slots[k].length);
-      slots[k].forEach((mx, i) => m.setMatrixAt(i, mx));
-      m.computeBoundingSphere();
-      return m;
-    });
-  }, [gltf, count]);
-  return <>{meshes.map((m, i) => <primitive key={i} object={m} />)}</>;
-}
-
 function Grid() {
   const mat = useMemo(() => new THREE.ShaderMaterial({ ...add, uniforms: { uTime: { value: 0 } }, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -89,6 +58,7 @@ function Grid() {
 
 // Packets racing up and down light-pipes.
 function Streams({ count = 2400 }) {
+  if (useStore.getState().lowPower) count = 900;
   const pts = useMemo(() => {
     const r = rng(5), p = new Float32Array(count * 3), s = new Float32Array(count);
     for (let i = 0; i < count; i++) {
@@ -104,23 +74,34 @@ function Streams({ count = 2400 }) {
   return <primitive object={pts} />;
 }
 
-// A glass orb (real refraction, tinted by its group) with a glowing crystal inside. Downloaded = the crystal lights up.
+// A holographic data orb: fresnel rim + scanlines in its group colour, a crystal core that lights up once downloaded.
+// (Was refractive glass: three.js renders the whole scene a second time for that, which killed phones.)
+const holoVert = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vY = (modelMatrix * vec4(position,1.0)).y; gl_Position = projectionMatrix * mv; }';
+const holoFrag = `uniform vec3 uColor; uniform float uTime, uGot, uHover; varying vec3 vN; varying vec3 vV; varying float vY;
+void main(){
+  float rim = pow(1.0 - abs(dot(vN, vV)), 2.2);
+  float scan = 0.55 + 0.45 * step(0.5, fract(vY * 7.0 - uTime * 1.6));
+  float flick = 0.92 + 0.08 * sin(uTime * 37.0 + vY * 3.0);
+  float a = (rim * 1.3 + 0.07) * scan * flick * (1.0 + uHover * 0.6 + uGot * 0.5);
+  gl_FragColor = vec4(mix(uColor, vec3(1.0), rim * 0.35) * a, a);
+}`;
 function SkillNode({ n }: { n: (typeof skillNodes)[number] }) {
   const got = useStore((s) => s.collected.includes(n.id));
   const [hover, setHover] = useState(false);
   const ref = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), gem = useRef<THREE.Mesh>(null);
   const label = useMemo(() => { const s = makeLabel(`${n.name}`, n.color, 44, true); s.scale.multiplyScalar(1.6); s.position.set(0, 1.9 + n.level, 0); return s; }, [n]);
   const size = 0.55 + n.level * 0.75;
-  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.04, metalness: 0, transmission: 1, thickness: size * 1.6, ior: 1.45,
-    attenuationColor: new THREE.Color(n.color), attenuationDistance: size * 7, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2, specularIntensity: 1, iridescence: 0.5, iridescenceIOR: 1.3 }), [n.color, size]);
-  const gemMat = useMemo(() => new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.6, roughness: 0.2, metalness: 0.3, flatShading: true }), [n.color]);
+  const shell = useMemo(() => new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, vertexShader: holoVert, fragmentShader: holoFrag,
+    uniforms: { uColor: { value: new THREE.Color(n.color) }, uTime: { value: 0 }, uGot: { value: 0 }, uHover: { value: 0 } } }), [n.color]);
+  const gemMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#0b0f18', emissive: n.color, emissiveIntensity: 0.6, roughness: 0.25, metalness: 0.9, flatShading: true }), [n.color]);
   const burst = useRef(0);
   useEffect(() => { if (got) burst.current = 1; }, [got]);
   useFrame((_, dt) => {
     const g = ref.current; if (!g) return;
     g.position.y = Math.sin(live.time * 0.8 + n.level * 9) * 0.25;
     if (gem.current) { gem.current.rotation.y += dt * (got ? 0.6 : 1.4); gem.current.rotation.x += dt * 0.4; }
-    gemMat.emissiveIntensity += ((got ? 3 : hover ? 2 : 1.1) - gemMat.emissiveIntensity) * 0.1;
+    gemMat.emissiveIntensity += ((got ? 3 : hover ? 2 : 0.9) - gemMat.emissiveIntensity) * 0.1;
+    const u = shell.uniforms; u.uTime.value = live.time; u.uGot.value = got ? 1 : 0; u.uHover.value += ((hover ? 1 : 0) - u.uHover.value) * 0.15;
     // fly close enough and it downloads itself
     if (!got && cam.pos.distanceTo(n.pos) < size + 3.2) collect(n);
     burst.current = Math.max(0, burst.current - dt * 1.2);
@@ -131,9 +112,8 @@ function SkillNode({ n }: { n: (typeof skillNodes)[number] }) {
   return (
     <group position={n.pos}>
       <group ref={ref} scale={hover ? 1.12 : 1} onClick={onClick} onPointerOver={(e) => { e.stopPropagation(); setHover(true); }} onPointerOut={() => setHover(false)}>
-        <mesh material={glass}><sphereGeometry args={[size, 48, 32]} /></mesh>
-        <mesh ref={gem} material={gemMat} scale={got ? 0.55 : 0.45}><octahedronGeometry args={[size, 0]} /></mesh>
-        {got && <pointLight color={n.color} intensity={6} distance={size * 8} />}
+        <mesh material={shell}><sphereGeometry args={[size, 32, 20]} /></mesh>
+        <mesh ref={gem} material={gemMat} scale={got ? 0.55 : 0.42}><octahedronGeometry args={[size, 0]} /></mesh>
       </group>
       <mesh ref={ring} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[size, 0.05, 6, 48]} /><meshBasicMaterial color={n.color} {...add} opacity={0} /></mesh>
       <primitive object={label} />
@@ -163,13 +143,27 @@ function Cluster({ gi }: { gi: number }) {
     return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: g.color, ...add, opacity: 0.35 }));
   }, [g, c]);
   const ring = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (ring.current) ring.current.rotation.z = live.time * 0.3 * (gi % 2 ? 1 : -1); });
+  const ringMat = useMemo(() => new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { uColor: { value: new THREE.Color(g.color) }, uTime: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    // ringGeometry uv: x/y are planar, so rebuild polar coords from them
+    fragmentShader: `uniform vec3 uColor; uniform float uTime; varying vec2 vUv;
+      void main(){
+        vec2 p = vUv - 0.5; float r = length(p) * 2.0, a = atan(p.y, p.x) / 6.2831853 + 0.5;
+        float band = smoothstep(0.86, 0.87, r) * smoothstep(1.0, 0.99, r);
+        float dash = step(0.35, fract(a * 48.0 + uTime * 0.6)) * smoothstep(0.9, 0.91, r) * smoothstep(0.97, 0.96, r);
+        float tick = step(0.92, fract(a * 12.0)) * smoothstep(0.86, 0.87, r);
+        float edge = smoothstep(0.012, 0.0, abs(r - 0.865)) + smoothstep(0.012, 0.0, abs(r - 0.995));
+        float sweep = pow(fract(a - uTime * 0.12), 6.0) * band;
+        float v = edge * 0.9 + dash * 0.75 + tick * 0.5 * band + sweep * 0.8;
+        gl_FragColor = vec4(uColor * v, v);
+      }` }), [g.color]);
+  useFrame(() => { ringMat.uniforms.uTime.value = live.time * (gi % 2 ? 1 : -1); });
   return (
     <>
       <primitive object={lines} />
       <group position={c}>
         <primitive object={label} />
-        <mesh ref={ring} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[8.5, 0.06, 6, 96]} /><meshBasicMaterial color={g.color} {...add} opacity={0.5} /></mesh>
+        <mesh ref={ring} material={ringMat} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[7.4, 8.6, 96, 1]} /></mesh>
       </group>
     </>
   );
@@ -214,7 +208,6 @@ function Log({ i }: { i: number }) {
       <lineSegments geometry={thread}><lineBasicMaterial color={col} transparent opacity={0.55} /></lineSegments>
       <group>
         <mesh><sphereGeometry args={[0.35, 16, 12]} /><meshBasicMaterial color={col} /></mesh>
-        <pointLight color={col} intensity={25} distance={22} />
       </group>
       <mesh ref={card} scale={hover ? 1.75 : 1.6} onClick={onClick} onPointerOver={(e) => { e.stopPropagation(); setHover(true); }} onPointerOut={() => setHover(false)}>
         <planeGeometry args={[6.4, 2.6]} /><meshBasicMaterial map={tex} transparent side={THREE.DoubleSide} />
@@ -299,7 +292,6 @@ export function Net() {
       <color attach="background" args={['#01050b']} />
       <fogExp2 attach="fog" args={['#01050b', 0.0045]} />
       <Grid />
-      <Towers />
       <Streams />
       <NetLight />
       <Tree />

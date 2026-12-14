@@ -83,7 +83,7 @@ export default function Dive() {
   // Preferences + live data.
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const lowCore = (navigator.hardwareConcurrency ?? 8) <= 4;
+    const lowCore = (navigator.hardwareConcurrency ?? 8) <= 4 || window.matchMedia('(pointer: coarse)').matches;
     set({ reducedMotion: mq.matches, lowPower: lowCore });
     fetch('/api/github').then((r) => r.json()).then((g: { commits?: number }) => { live.lit = 0.25 + Math.min(0.6, (g.commits ?? 30) / 120); }).catch(() => {});
   }, [set]);
